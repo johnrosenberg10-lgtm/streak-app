@@ -45,10 +45,17 @@ export function exportJson(state) {
 export function parseImport(text) {
   const data = JSON.parse(text);
   if (!data || !Array.isArray(data.streaks)) throw new Error('Not a streaks backup file');
+  const isDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const isCount = (n) => Number.isInteger(n) && n >= 0;
   for (const s of data.streaks) {
-    if (!s.id || typeof s.name !== 'string' || typeof s.count !== 'number') {
-      throw new Error('Backup file has an invalid streak entry');
-    }
+    const ok = s && typeof s.id === 'string' && s.id
+      && typeof s.name === 'string'
+      && typeof s.emoji === 'string' && s.emoji.length <= 16
+      && typeof s.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(s.color)
+      && isCount(s.count) && isCount(s.best ?? 0)
+      && (s.lastCheckIn == null || isDate(s.lastCheckIn))
+      && (s.history == null || (Array.isArray(s.history) && s.history.every(isDate)));
+    if (!ok) throw new Error('Backup file has an invalid streak entry. Nothing was changed.');
   }
   return { version: 1, streaks: data.streaks };
 }
